@@ -1,5 +1,20 @@
 
+from pathlib import Path
+
 from core.ollama_client import OllamaClient
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PERSONALITY_FILE = PROJECT_ROOT / "config" / "personality.txt"
+
+
+def load_personality():
+    if not PERSONALITY_FILE.exists():
+        raise FileNotFoundError(
+            f"Personality file not found: {PERSONALITY_FILE}"
+        )
+
+    return PERSONALITY_FILE.read_text(encoding="utf-8")
 
 
 def main():
@@ -7,6 +22,12 @@ def main():
 
     if not client.is_available():
         print("KenBot: Ollama is unavailable. Please start Ollama.")
+        return
+
+    try:
+        personality = load_personality()
+    except FileNotFoundError as error:
+        print(f"KenBot Error: {error}")
         return
 
     print("\n================================")
@@ -28,18 +49,15 @@ def main():
             continue
 
         conversation.append(f"User: {user_message}")
-
         prompt = "\n".join(conversation)
 
         try:
             response = client.generate(
                 prompt,
-                system="You are KenBot, a helpful personal AI assistant. "
-                       "Be clear, intelligent, and conversational."
+                system=personality
             )
 
             print(f"\nKenBot: {response}\n")
-
             conversation.append(f"KenBot: {response}")
 
         except RuntimeError as error:
