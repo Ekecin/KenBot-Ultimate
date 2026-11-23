@@ -212,6 +212,13 @@ class MemoryManager:
             "system": {
                 "memory", "storage", "database",
                 "saved", "remember"
+            },
+            "preferences": {
+                "prefer", "preference", "preferences",
+                "explain", "explanation", "technical",
+                "teach", "learning", "learn", "examples",
+                "example", "understand", "understanding",
+                "simple", "concise", "detailed"
             }
         }
 
