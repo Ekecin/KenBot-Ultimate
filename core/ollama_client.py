@@ -9,7 +9,7 @@ class OllamaClient:
         self,
         base_url="http://localhost:11434",
         model="qwen2.5:3b",
-        timeout=120,
+        timeout=300,
     ):
         self.base_url = base_url.rstrip("/")
         self.model = model
