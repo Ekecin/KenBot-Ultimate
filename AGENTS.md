@@ -1,5 +1,3 @@
-
-
 \# Ken Bot Project Instructions
 
 
@@ -74,5 +72,55 @@ Build Ken Bot, a local-first personal AI agent designed to run primarily on this
 
 \- Document important decisions.
 
+## Automation and Permission Policy
 
+
+
+\### Automatically Approved Actions
+
+\- Read and analyse project files.
+
+\- Create and edit files within the KenBot workspace.
+
+\- Run ordinary development commands.
+
+\- Run configured linters, formatters and tests.
+
+\- Inspect Git status, branches and diffs.
+
+\- Perform routine, reversible development operations.
+
+
+
+\### Actions Requiring Explicit Approval
+
+\- Install, uninstall or upgrade software and dependencies.
+
+\- Execute paid API requests or spend API credits.
+
+\- Delete important files, folders or data.
+
+\- Run destructive or irreversible commands.
+
+\- Modify Windows security settings or system configurations.
+
+\- Access or transmit sensitive personal information.
+
+\- Modify credentials, API keys or authentication settings.
+
+
+
+\### Automation Requirements
+
+\- Do not repeatedly request approval for actions already covered by automatic permissions.
+
+\- Keep permissions restricted to the KenBot workspace where possible.
+
+\- Never interpret permission for one action as permission for unrelated actions.
+
+\- Explain sensitive operations before requesting approval.
+
+\- Stop when an operation exceeds its approved permission level.
+
+\- Record important permission decisions.
 

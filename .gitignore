@@ -35,3 +35,11 @@ desktop.ini
 # Editor
 .vscode/
 .idea/
+.aider*
+
+# Development backups
+*.bak
+*.before_*
+
+# Temporary research artifacts
+bing-response.xml

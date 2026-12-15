@@ -1,0 +1,81 @@
+
+{
+  "version": 1,
+  "entities": [
+    {
+      "name": "Python",
+      "keywords": ["python", "cpython"],
+      "official_domains": [
+        "python.org",
+        "docs.python.org"
+      ],
+      "official_repositories": [
+        "python/cpython"
+      ]
+    },
+    {
+      "name": "Ollama",
+      "keywords": ["ollama"],
+      "official_domains": [
+        "ollama.com",
+        "docs.ollama.com"
+      ],
+      "official_repositories": [
+        "ollama/ollama"
+      ]
+    },
+    {
+      "name": "OpenAI",
+      "keywords": ["openai", "gpt", "chatgpt"],
+      "official_domains": [
+        "openai.com",
+        "platform.openai.com",
+        "developers.openai.com"
+      ],
+      "official_repositories": [
+        "openai"
+      ]
+    },
+    {
+      "name": "Google AI",
+      "keywords": ["google ai", "gemini", "gemma", "deepmind"],
+      "official_domains": [
+        "ai.google.dev",
+        "deepmind.google"
+      ],
+      "official_repositories": [
+        "google"
+      ]
+    },
+    {
+      "name": "Anthropic",
+      "keywords": ["anthropic", "claude"],
+      "official_domains": [
+        "anthropic.com",
+        "docs.anthropic.com"
+      ],
+      "official_repositories": [
+        "anthropics"
+      ]
+    },
+    {
+      "name": "Hugging Face",
+      "keywords": ["hugging face", "transformers", "huggingface"],
+      "official_domains": [
+        "huggingface.co"
+      ],
+      "official_repositories": [
+        "huggingface"
+      ]
+    },
+    {
+      "name": "Tavily",
+      "keywords": ["tavily"],
+      "official_domains": [
+        "tavily.com",
+        "docs.tavily.com"
+      ],
+      "official_repositories": []
+    }
+  ]
+}

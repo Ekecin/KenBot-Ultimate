@@ -1,4 +1,5 @@
 
+from contextlib import contextmanager
 import json
 import math
 import re
@@ -49,6 +50,7 @@ def cosine_similarity(vector_a, vector_b):
 
 
 class MemoryManager:
+
     def __init__(self, database_path=DATABASE_PATH):
         self.database_path = Path(database_path)
         self.database_path.parent.mkdir(
@@ -59,10 +61,24 @@ class MemoryManager:
         self.embedding_client = EmbeddingClient()
         self.initialize_database()
 
+    @contextmanager
     def connect(self):
         connection = sqlite3.connect(self.database_path)
-        connection.row_factory = sqlite3.Row
-        return connection
+
+        try:
+            connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA foreign_keys = ON")
+
+            yield connection
+
+            connection.commit()
+
+        except Exception:
+            connection.rollback()
+            raise
+
+        finally:
+            connection.close()
 
     def initialize_database(self):
         with self.connect() as connection:
@@ -186,9 +202,8 @@ class MemoryManager:
 
             return [dict(row) for row in rows]
 
-    
     def search_relevant(self, query, limit=5):
-        if not query.strip():
+        if not query.strip() or limit <= 0:
             return []
 
         keywords = set(extract_keywords(query))
@@ -233,40 +248,66 @@ class MemoryManager:
         except (RuntimeError, ValueError):
             query_embedding = None
 
-        memories = self.list_all()
+        # Retrieve memories and embeddings in one database query.
+        with self.connect() as connection:
+            rows = connection.execute("""
+                SELECT
+                    m.*,
+                    e.embedding AS stored_embedding,
+                    e.model AS embedding_model
+                FROM memories AS m
+                LEFT JOIN memory_embeddings AS e
+                    ON e.memory_id = m.id
+                ORDER BY m.id DESC
+            """).fetchall()
+
         ranked = []
+        current_model = self.embedding_client.model
 
-        for memory in memories:
+        for row in rows:
+            memory = {
+                "id": row["id"],
+                "category": row["category"],
+                "content": row["content"],
+                "created_at": row["created_at"],
+            }
+
             stored_embedding = None
+            embedding_model = row["embedding_model"]
 
-            with self.connect() as connection:
-                row = connection.execute(
-                    """
-                    SELECT embedding
-                    FROM memory_embeddings
-                    WHERE memory_id = ?
-                    """,
-                    (memory["id"],)
-                ).fetchone()
+            # Only use embeddings created by the current model.
+            if (
+                row["stored_embedding"]
+                and embedding_model == current_model
+            ):
+                try:
+                    stored_embedding = json.loads(
+                        row["stored_embedding"]
+                    )
+                except (json.JSONDecodeError, TypeError):
+                    stored_embedding = None
 
-            if row:
-                stored_embedding = json.loads(row["embedding"])
-
+            # Regenerate missing, invalid, or outdated embeddings.
             if stored_embedding is None and query_embedding is not None:
                 try:
                     stored_embedding = self.embedding_client.embed(
                         memory["content"]
                     )
+
                     self.save_embedding(
                         memory["id"],
                         stored_embedding
                     )
+
                 except (RuntimeError, ValueError):
                     stored_embedding = None
 
             semantic_score = 0.0
 
-            if stored_embedding is not None and query_embedding is not None:
+            if (
+                stored_embedding is not None
+                and query_embedding is not None
+            ):
                 semantic_score = cosine_similarity(
                     query_embedding,
                     stored_embedding
@@ -288,17 +329,31 @@ class MemoryManager:
                 else 0.0
             )
 
-            combined_score = (
-                semantic_score
-                + min(keyword_matches * 0.05, 0.15)
-                + category_bonus
-            )
-
-            # Keep only memories that meet a relevance threshold.
-            if combined_score >= 0.55:
-                ranked.append(
-                    (combined_score, memory)
+            # Fall back to keyword retrieval when embeddings
+            # cannot be generated or are unavailable.
+            if query_embedding is None or stored_embedding is None:
+                lexical_score = (
+                    keyword_matches / max(len(keywords), 1)
                 )
+
+                combined_score = (
+                    lexical_score * 0.8
+                    + category_bonus
+                )
+
+                threshold = 0.20
+
+            else:
+                combined_score = (
+                    semantic_score
+                    + min(keyword_matches * 0.05, 0.15)
+                    + category_bonus
+                )
+
+                threshold = 0.55
+
+            if combined_score >= threshold:
+                ranked.append((combined_score, memory))
 
         ranked.sort(
             key=lambda item: (item[0], item[1]["id"]),
@@ -308,7 +363,6 @@ class MemoryManager:
         return [
             memory for score, memory in ranked[:limit]
         ]
-
 
     def delete(self, memory_id):
         with self.connect() as connection:
