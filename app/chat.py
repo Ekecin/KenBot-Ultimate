@@ -1,3 +1,8 @@
+from core.research_memory_commands import (
+    save_research_pages,
+    retrieve_cached_research,
+    build_cached_research_prompt,
+)
 from core.research_coordinator import ResearchCoordinator
 
 import re
@@ -388,6 +393,8 @@ def handle_research_command(message, executor, client, personality):
             print("Search problems:", *report.search_errors, sep="\n- ")
         return True
 
+    save_research_pages(pages, question)
+
     source_material = []
 
     for index, page in enumerate(pages, start=1):
@@ -487,6 +494,55 @@ Answer the user's question accurately.
 
 
 
+
+def handle_local_research_command(message, client, personality):
+    """Answer using saved sources without making web requests."""
+    parts = message.split(" ", 1)
+    if parts[0].lower() != "/research-local":
+        return False
+
+    question = parts[1].strip() if len(parts) > 1 else ""
+
+    if not question:
+        print("Usage: /research-local your question\n")
+        return True
+
+    try:
+        sources = retrieve_cached_research(question, limit=5)
+    except (sqlite3.Error, OSError, ValueError, TypeError) as error:
+        print(f"KenBot: Cached research unavailable: {error}\n")
+        return True
+
+    if not sources:
+        print("KenBot: No matching cached research found.\n")
+        return True
+
+    print(
+        f"KenBot: Using {len(sources)} cached source(s). "
+        "No live web search was performed.\n"
+    )
+
+    prompt = build_cached_research_prompt(question, sources)
+
+    try:
+        answer = client.generate(prompt, system=personality)
+        print(f"\nKenBot: {answer}\n")
+        print("Cached sources (not freshly verified):")
+
+        for index, source in enumerate(sources, start=1):
+            print(f"[{index}] {source.get('title') or 'Untitled'}")
+            print(source["url"])
+            print(
+                "Retrieved: "
+                + str(source.get("retrieved_at") or "Unknown")
+            )
+
+    except RuntimeError as error:
+        print(f"KenBot Error: {error}\n")
+
+    return True
+
+
 def main():
     try:
         client = OllamaClient()
@@ -544,7 +600,7 @@ def main():
     print("Local AI assistant is ready.")
     print(
         "Commands: /remember, /memories, /search, /web, "
-        "/read, /research, /categorize, /forget"
+        "/read, /research, /research-local, ""/categorize, /forget"
     )
     print("Type 'exit' to end the conversation.\n")
 
@@ -573,6 +629,13 @@ def main():
                 continue
 
             if handle_read_command(user_message, executor):
+                continue
+
+            if handle_local_research_command(
+                user_message,
+                client,
+                personality,
+            ):
                 continue
 
             if handle_research_command(
